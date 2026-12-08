@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<title>ScrollZen — Reclaim Your Attention</title>
+<style>
+:root{--bg:#0a0a0a;--surface:#141414;--surface2:#1c1c1c;--border:#292929;--text:#f1f1f1;--muted:#929292;--blue:#4a9eff;--blue2:#70b2ff;--green:#72d6a0;--danger:#ff7777}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;line-height:1.6}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+#setupScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:25px}
+.setup-container{width:100%;max-width:560px}
+.logo,.header-logo{color:var(--blue);font-size:13px;font-weight:800;letter-spacing:3px}
+.logo{margin-bottom:30px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.15;letter-spacing:-1.5px;margin-bottom:14px}
+.subtitle{color:var(--muted);font-size:15px;margin-bottom:30px}
+.form-group{margin-bottom:22px}
+.form-group label{display:block;font-size:14px;font-weight:650;margin-bottom:7px}
+.form-group small{display:block;color:var(--muted);font-size:12px;margin-bottom:9px}
+textarea,input,select{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:13px}
+textarea{min-height:100px;resize:vertical;line-height:1.7}
+textarea::placeholder,input::placeholder{color:#666}
+.primary-btn,.action-btn{border:0;border-radius:9px;padding:13px 17px;background:var(--blue);color:#07111d;font-weight:750;transition:.2s}
+.primary-btn{width:100%}
+.primary-btn:hover,.action-btn:hover{background:var(--blue2);transform:translateY(-1px)}
+.secondary-btn{border:1px solid var(--border);border-radius:9px;padding:11px 14px;background:transparent;color:var(--text)}
+.secondary-btn:hover{border-color:var(--blue);color:var(--blue)}
+.error{color:var(--danger);font-size:13px;margin-top:10px}
+.privacy{text-align:center;color:#666;font-size:12px;margin-top:18px}
+#mainScreen{display:none}
+header{position:fixed;z-index:10;top:0;left:0;width:100%;background:rgba(10,10,10,.94);backdrop-filter:blur(15px);border-bottom:1px solid var(--border);padding:12px 18px}
+.header-inner{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.header-logo{letter-spacing:2px}
+.stats{display:flex;gap:clamp(10px,3vw,28px)}
+.stat{text-align:center}
+.stat-value{display:block;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
+.stat-label{font-size:10px;color:var(--muted)}
+.settings-btn{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px}
+.settings-btn:hover{color:var(--blue);border-color:var(--blue)}
+.header-actions{display:flex;align-items:center;gap:8px}
+.manual-btn{background:var(--blue);color:#07111d;border:0;border-radius:7px;padding:8px 11px;font-size:12px;font-weight:750}
+.manual-btn:hover{background:var(--blue2)}
+.history-panel{display:none;margin:0 0 22px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}
+.history-panel.open{display:block}
+.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.history-head h3{font-size:16px}
+.history-entry{padding:12px 0;border-top:1px solid var(--border);font-size:13px}
+.history-entry:first-of-type{border-top:0}
+.history-entry small{display:block;color:var(--muted);margin-bottom:4px}
+.history-entry p{color:#ccc}
+.history-empty{color:var(--muted);font-size:13px}
+.content{max-width:700px;margin:auto;padding:120px 22px 70px}
+.welcome{margin-bottom:35px}
+.welcome h2{font-size:25px;letter-spacing:-.5px;margin-bottom:7px}
+.welcome p{color:var(--muted);font-size:14px}
+.progress-container{height:4px;background:var(--border);margin-top:20px;border-radius:8px;overflow:hidden}
+.progress-bar{height:100%;width:0;background:var(--blue);transition:width .2s}
+.progress-text{color:var(--muted);font-size:11px;margin-top:7px}
+.feed{display:flex;flex-direction:column;gap:15px}
+.feed-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px}
+.feed-tag{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--blue);margin-bottom:9px}
+.feed-card h3{font-size:17px;margin-bottom:7px}
+.feed-card p{color:#aaa;font-size:14px;line-height:1.8}
+.demo-note{border:1px dashed #3b3b3b;border-radius:9px;padding:12px;color:#888;font-size:12px;margin-bottom:18px}
+footer{text-align:center;color:#555;font-size:12px;padding:35px 0}
+.overlay{display:none;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.84);backdrop-filter:blur(14px);align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.overlay.active{display:flex;animation:fade .22s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dialog{background:#151515;border:1px solid #303030;width:100%;max-width:540px;border-radius:15px;padding:clamp(22px,5vw,36px);box-shadow:0 20px 80px #0009;max-height:calc(100vh - 36px);overflow:auto}
+.eyebrow{color:var(--blue);font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:800;margin-bottom:9px}
+.dialog h2{font-size:clamp(22px,5vw,28px);line-height:1.3;margin-bottom:12px}
+.dialog-intro{font-size:13px;color:var(--muted);margin-bottom:18px}
+.dialog textarea{min-height:100px;margin-bottom:8px}
+.counter{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:17px;gap:10px}
+.dialog-actions{display:flex;gap:10px;margin-top:16px}
+.dialog-actions>*{flex:1}
+.action-btn:disabled{background:#303030;color:#777;cursor:not-allowed;transform:none}
+.choice-list{display:grid;gap:9px;margin:17px 0}
+.choice{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--border);border-radius:9px;padding:11px 12px;color:#ddd;font-size:13px;cursor:pointer}
+.choice:has(input:checked){border-color:var(--blue);background:#132033}
+.choice input{width:auto;margin-top:4px;accent-color:var(--blue)}
+.activity-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+.activity{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:12px;text-align:left;font-size:13px}
+.activity.selected{border-color:var(--blue);background:#132033}
+.activity strong{display:block;margin-bottom:3px}
+.activity span{color:var(--muted);font-size:11px}
+.duration-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.duration{border:1px solid var(--border);background:transparent;color:var(--text);padding:8px 12px;border-radius:8px;font-size:12px}
+.duration.selected{border-color:var(--blue);color:var(--blue);background:#132033}
+.custom-duration{max-width:150px}
+.note{font-size:11px;color:#777;margin-top:13px;text-align:center}
+#focusScreen{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+.focus-card{width:100%;max-width:560px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(25px,6vw,45px)}
+.focus-card .eyebrow{margin-bottom:15px}
+.focus-card h2{font-size:clamp(25px,6vw,36px);line-height:1.25;margin-bottom:10px}
+.focus-card p{color:var(--muted);font-size:14px}
+.timer{font-size:clamp(42px,12vw,66px);font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:25px 0;color:var(--blue)}
+.focus-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+@media(max-width:520px){header{padding:10px}.header-inner{gap:7px}.header-logo{font-size:10px;letter-spacing:1px}.stats{gap:9px}.stat-value{font-size:13px}.stat-label{font-size:9px}.settings-btn{font-size:10px;padding:6px}.manual-btn{font-size:10px;padding:7px}.header-actions{gap:5px}.content{padding-top:112px}.activity-grid{grid-template-columns:1fr}.dialog-actions{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section id="setupScreen">
+  <div class="setup-container">
+    <div class="logo">SCROLLZEN.</div>
+    <h1>Take back control of your attention.</h1>
+    <p class="subtitle">Your attention is valuable. Choose what you truly want to do with it.</p>
+    <div class="form-group">
+      <label for="booksInput">01 — Books you want to read</label>
+      <small>Enter 3 to 5 books, one per line.</small>
+      <textarea id="booksInput" placeholder="Pride and Prejudice&#10;Sapiens&#10;The Art of War"></textarea>
+    </div>
+    <div class="form-group">
+      <label for="tasksInput">02 — Things you want to accomplish</label>
+      <small>Enter 3 to 5 goals or tasks, one per line.</small>
+      <textarea id="tasksInput" placeholder="Learn a language&#10;Exercise regularly&#10;Make progress on my project"></textarea>
+    </div>
+    <button class="primary-btn" id="startBtn">Get started →</button>
+    <p class="error" id="setupError" role="alert" hidden></p>
+    <p class="privacy">Your data stays on your device. Nothing is sent to a server.</p>
+  </div>
+</section>
+
+<section id="mainScreen">
+  <header><div class="header-inner">
+    <div class="header-logo">SCROLLZEN.</div>
+    <div class="stats">
+      <div class="stat"><span class="stat-value" id="scrollCount">0</span><span class="stat-label">Sessions</span></div>
+      <div class="stat"><span class="stat-value" id="interruptCount">0</span><span class="stat-label">Mindful pauses</span></div>
+      <div class="stat"><span class="stat-value" id="pixelCount">0</span><span class="stat-label">Pixels</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="manual-btn" id="manualCheckinBtn">Check in</button>
+      <button class="settings-btn" id="historyBtn">History</button>
+      <button class="settings-btn" id="settingsBtn">Settings</button>
+    </div>
+  </div></header>
+  <main class="content">
+    <div class="welcome">
+      <h2>Your attention belongs to you.</h2>
+      <p>Take your time. Read, reflect, make progress. You are not missing out here.</p>
+      <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-text" id="progressText">0 / 1500 pixels until your next mindful pause</div>
+    </div>
+    <section class="history-panel" id="historyPanel" aria-live="polite">
+      <div class="history-head"><h3>My recent check-ins</h3><button class="settings-btn" id="closeHistoryBtn">Close</button></div>
+      <div id="historyEntries"></div>
+    </section>
+    <div class="demo-note">Demo space: scrolling on this page simulates a content feed. ScrollZen does not monitor other apps or websites.</div>
+    <div class="feed" id="feed"></div>
+    <footer>ScrollZen — Less distraction. More intention.</footer>
+  </main>
+</section>
+
+<section id="focusScreen">
+  <div class="focus-card">
+    <div class="eyebrow">This moment is yours</div>
+    <h2 id="focusTitle">Make time for what matters.</h2>
+    <p id="focusDescription">You chose to give your attention to something that matters to you.</p>
+    <div class="timer" id="timerDisplay">30:00</div>
+    <p id="focusStatus">One step at a time. You can end this session whenever you like.</p>
+    <div class="focus-actions" style="margin-top:22px">
+      <button class="action-btn" id="finishFocusBtn">Finish my session</button>
+      <button class="secondary-btn" id="backToFeedBtn">Back to the demo</button>
+    </div>
+  </div>
+</section>
+
+<div class="overlay" id="interruptOverlay" role="dialog" aria-modal="true" aria-labelledby="stepTitle">
+  <div class="dialog">
+    <div class="eyebrow" id="stepEyebrow">A mindful pause · 1/3</div>
+    <h2 id="stepTitle">Why are you here right now?</h2>
+    <p class="dialog-intro" id="stepIntro">Before continuing, take a moment to understand what you are looking for.</p>
+
+    <div id="stepReflection">
+      <textarea id="answerInput" placeholder="I came here because…" autocomplete="off" spellcheck="true"></textarea>
+      <div class="counter"><span id="charCount">0 / 15 characters minimum</span><span id="charStatus">Take a moment to reflect</span></div>
+    </div>
+
+    <div id="stepReason" hidden>
+      <p class="dialog-intro">What contributed most to this scrolling moment? There are no wrong answers.</p>
+      <div class="choice-list" id="reasonChoices">
+        <label class="choice"><input type="radio" name="reason" value="Boredom"> <span>I was bored or looking for something to do.</span></label>
+        <label class="choice"><input type="radio" name="reason" value="Fatigue"> <span>I was tired and looking for an easy reward.</span></label>
+        <label class="choice"><input type="radio" name="reason" value="Procrastination"> <span>I was putting off a task or responsibility.</span></label>
+        <label class="choice"><input type="radio" name="reason" value="Caught up in content"> <span>I got absorbed in content and lost track of time.</span></label>
+        <label class="choice"><input type="radio" name="reason" value="Lack of direction"> <span>I did not really know what else to do.</span></label>
+        <label class="choice"><input type="radio" name="reason" value="Other"> <span>Something else / hard to identify.</span></label>
+      </div>
+    </div>
+
+    <div id="stepAction" hidden>
+      <p class="dialog-intro">Choose an activity that matches your priorities. You decide how much time to give it.</p>
+      <div class="activity-grid" id="activityChoices"></div>
+      <div style="font-size:12px;color:var(--muted);font-weight:650">How much time would you like to spend on it?</div>
+      <div class="duration-row" id="durationChoices">
+        <button class="duration" data-minutes="15">15 min</button>
+        <button class="duration selected" data-minutes="30">30 min</button>
+        <button class="duration" data-minutes="60">1 heure</button>
+        <button class="duration" data-minutes="90">1 h 30</button>
+      </div>
+      <label for="customMinutes" style="display:block;font-size:12px;color:var(--muted);margin:6px 0">Or choose another duration (in minutes)</label>
+      <input class="custom-duration" type="number" id="customMinutes" min="1" max="600" placeholder="e.g. 45">
+    </div>
+
+    <div class="dialog-actions">
+      <button class="secondary-btn" id="backStepBtn" hidden>Back</button>
+      <button class="action-btn" id="nextStepBtn" disabled>Continue →</button>
+    </div>
+    <p class="note">No judgement. The goal is not perfection, but making a conscious choice.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const STORAGE_KEY = "scrollzen_data_v2";
+  const THRESHOLD = 1500;
+  const MIN_CHARS = 15;
+  const $ = id => document.getElementById(id);
+
+  let appData = {books:[],tasks:[],scrolls:0,interruptions:0,pixels:0,history:[]};
+  let pixelsSincePause = 0, lastScrollY = 0, isBlocked = false;
+  let scrollSessionActive = false, sessionTimer = null;
+  let currentStep = 1, selectedActivity = null, selectedMinutes = 30;
+  let focusInterval = null, focusRemaining = 0;
+
+  const setupScreen=$("setupScreen"), mainScreen=$("mainScreen"), focusScreen=$("focusScreen");
+  const overlay=$("interruptOverlay"), answerInput=$("answerInput"), nextBtn=$("nextStepBtn");
+
+  function saveData(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(appData));}catch(e){console.warn("Local storage unavailable",e);}}
+  function loadData(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY); if(!raw)return false;
+      const d=JSON.parse(raw);
+      if(!Array.isArray(d.books)||!Array.isArray(d.tasks)||d.books.length<3||d.tasks.length<3)return false;
+      appData={books:d.books,tasks:d.tasks,scrolls:Number(d.scrolls)||0,interruptions:Number(d.interruptions)||0,pixels:Number(d.pixels)||0,history:Array.isArray(d.history)?d.history:[]};
+      return true;
+    }catch(e){return false;}
+  }
+  function parseLines(value){return value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);}
+  function init(){
+    if(loadData())showMainScreen();
+    else {setupScreen.style.display="flex";mainScreen.style.display="none";}
+  }
+  $("startBtn").addEventListener("click",()=>{
+    const books=parseLines($("booksInput").value),tasks=parseLines($("tasksInput").value),err=$("setupError");
+    if(books.length<3||books.length>5){err.textContent="Enter 3 to 5 books to continue.";err.hidden=false;return;}
+    if(tasks.length<3||tasks.length>5){err.textContent="Enter 3 to 5 goals or tasks to continue.";err.hidden=false;return;}
+    appData={...appData,books,tasks,history:[]};saveData();err.hidden=true;showMainScreen();
+  });
+  function showMainScreen(){
+    setupScreen.style.display="none";focusScreen.style.display="none";mainScreen.style.display="block";
+    updateStats();generateFeed();lastScrollY=window.scrollY;
+    window.removeEventListener("scroll",handleScroll);
+    window.addEventListener("scroll",handleScroll,{passive:true});
+  }
+  function updateStats(){
+    $("scrollCount").textContent=appData.scrolls;
+    $("interruptCount").textContent=appData.interruptions;
+    $("pixelCount").textContent=appData.pixels.toLocaleString("en-GB");
+    $("progressBar").style.width=Math.min(pixelsSincePause/THRESHOLD*100,100)+"%";
+    $("progressText").textContent=`${Math.floor(pixelsSincePause)} / ${THRESHOLD} pixels until your next mindful pause`;
+  }
+  function handleScroll(){
+    if(isBlocked||mainScreen.style.display==="none")return;
+    const y=window.scrollY,delta=Math.abs(y-lastScrollY);lastScrollY=y;
+    if(!delta)return;
+    pixelsSincePause+=delta;appData.pixels+=delta;
+    if(!scrollSessionActive){appData.scrolls++;scrollSessionActive=true;}
+    clearTimeout(sessionTimer);
+    sessionTimer=setTimeout(()=>scrollSessionActive=false,1200);
+    updateStats();saveData();
+    if(pixelsSincePause>=THRESHOLD)showInterruption();
+  }
+  function renderHistory(){
+    const box=$("historyEntries");box.replaceChildren();
+    const entries=[...appData.history].reverse().slice(0,10);
+    if(!entries.length){const p=document.createElement("p");p.className="history-empty";p.textContent="No check-ins yet. Start with the “Check in” button.";box.append(p);return;}
+    entries.forEach(item=>{
+      const article=document.createElement("article");article.className="history-entry";
+      const date=document.createElement("small");date.textContent=new Date(item.date).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});
+      const p=document.createElement("p");p.textContent=`Trigger: ${item.reason||"Not specified"} · Chosen activity: ${item.activity} (${item.minutes} min)`;
+      const reflection=document.createElement("p");reflection.textContent=`Reflection: ${item.reflection}`;reflection.style.marginTop="5px";
+      article.append(date,p,reflection);box.append(article);
+    });
+  }
+  $("manualCheckinBtn").addEventListener("click",showInterruption);
+  $("historyBtn").addEventListener("click",()=>{$("historyPanel").classList.toggle("open");renderHistory();});
+  $("closeHistoryBtn").addEventListener("click",()=>$("historyPanel").classList.remove("open"));
+  function generateFeed(){
+    const feed=$("feed");feed.replaceChildren();
+    const cards=[
+      ["Reflection","When does a break stop being a choice and become an automatic habit?"],
+      ["Attention","Not every notification deserves an immediate response. What do you really want to give your attention to?"],
+      ["Learning","Reading a few pages attentively can be more valuable than scrolling through dozens of posts you will not remember."],
+      ["Intention","Before opening an app, try to name what you are looking for. Does that intention still match what you are doing?"],
+      ["Time","Rest is essential. But chosen rest is different from time that slips away without you noticing."]
+    ];
+    for(let i=0;i<30;i++){
+      const [tag,copy]=cards[i%cards.length],article=document.createElement("article");
+      article.className="feed-card";
+      const label=document.createElement("div");label.className="feed-tag";label.textContent=`${tag} · ${i+1}`;
+      const title=document.createElement("h3");title.textContent=["A question to keep in mind","An idea about attention","Step back","Choose consciously","Reconnect with your intention"][i%5];
+      const p=document.createElement("p");p.textContent=copy;
+      article.append(label,title,p);feed.append(article);
+    }
+  }
+  function showInterruption(){
+    if(isBlocked)return;
+    isBlocked=true;currentStep=1;
+    answerInput.value="";
+    document.querySelectorAll('input[name="reason"]').forEach(r=>r.checked=false);
+    selectedActivity=null;selectedMinutes=30;$("customMinutes").value="";
+    document.querySelectorAll(".duration").forEach(b=>b.classList.toggle("selected",b.dataset.minutes==="30"));
+    updateCounter();renderStep();overlay.classList.add("active");document.body.style.overflow="hidden";
+    setTimeout(()=>answerInput.focus(),50);
+  }
+  function updateCounter(){
+    const n=answerInput.value.trim().length;
+    $("charCount").textContent=`${n} / ${MIN_CHARS} characters minimum`;
+    $("charStatus").textContent=n>=MIN_CHARS?"Reflection saved":"Take a moment";
+    $("charStatus").style.color=n>=MIN_CHARS?"var(--green)":"var(--muted)";
+  }
+  answerInput.addEventListener("input",()=>{updateCounter();if(currentStep===1)nextBtn.disabled=answerInput.value.trim().length<MIN_CHARS;});
+  function renderStep(){
+    $("stepReflection").hidden=currentStep!==1;
+    $("stepReason").hidden=currentStep!==2;
+    $("stepAction").hidden=currentStep!==3;
+    $("stepEyebrow").textContent=`A mindful pause · ${currentStep}/3`;
+    $("backStepBtn").hidden=currentStep===1;
+    if(currentStep===1){
+      $("stepTitle").textContent="Why are you here right now?";
+      $("stepIntro").textContent="Before continuing, take a moment to understand what you are looking for.";
+      nextBtn.textContent="Continue →";nextBtn.disabled=answerInput.value.trim().length<MIN_CHARS;
+    }else if(currentStep===2){
+      $("stepTitle").textContent="What brought you here?";
+      $("stepIntro").textContent="Identify what contributed most to this scrolling moment.";
+      nextBtn.textContent="Choose an activity →";
+      nextBtn.disabled=!document.querySelector('input[name="reason"]:checked');
+    }else{
+      $("stepTitle").textContent="What do you want to give your attention to?";
+      $("stepIntro").textContent="Choose an activity and a duration that feel realistic today.";
+      buildActivityChoices();nextBtn.textContent="Start my activity →";nextBtn.disabled=!selectedActivity;
+    }
+  }
+  document.querySelectorAll('input[name="reason"]').forEach(r=>r.addEventListener("change",()=>{if(currentStep===2)nextBtn.disabled=false;}));
+  function buildActivityChoices(){
+    const container=$("activityChoices");container.replaceChildren();
+    const activities=[
+      {name:"Read a book",detail:appData.books[0]||"A book of your choice",type:"book"},
+      {name:"Work on a goal",detail:appData.tasks[0]||"A personal goal",type:"task"},
+      {name:"Learn",detail:"Study or develop a skill",type:"learn"},
+      {name:"Move",detail:"Walk, exercise, or stretch",type:"move"},
+      {name:"Create or build",detail:"Spend time on a project",type:"create"},
+      {name:"Rest intentionally",detail:"Take a break without a digital feed",type:"rest"}
+    ];
+    activities.forEach(a=>{
+      const b=document.createElement("button");b.type="button";b.className="activity"+(selectedActivity?.name===a.name?" selected":"");
+      const strong=document.createElement("strong");strong.textContent=a.name;
+      const span=document.createElement("span");span.textContent=a.detail;
+      b.append(strong,span);b.addEventListener("click",()=>{selectedActivity=a;buildActivityChoices();nextBtn.disabled=false;});container.append(b);
+    });
+  }
+  $("durationChoices").addEventListener("click",e=>{
+    const b=e.target.closest("[data-minutes]");if(!b)return;
+    selectedMinutes=Number(b.dataset.minutes);$("customMinutes").value="";
+    document.querySelectorAll(".duration").forEach(x=>x.classList.toggle("selected",x===b));
+  });
+  $("customMinutes").addEventListener("input",()=>{
+    const v=Number($("customMinutes").value);
+    if(v>0&&v<=600){selectedMinutes=Math.floor(v);document.querySelectorAll(".duration").forEach(x=>x.classList.remove("selected"));}
+  });
+  nextBtn.addEventListener("click",()=>{
+    if(currentStep===1&&answerInput.value.trim().length>=MIN_CHARS){currentStep=2;renderStep();}
+    else if(currentStep===2&&document.querySelector('input[name="reason"]:checked')){currentStep=3;renderStep();}
+    else if(currentStep===3&&selectedActivity){
+      const custom=Number($("customMinutes").value);
+      if($("customMinutes").value.trim()&&(!Number.isInteger(custom)||custom<1||custom>600)){alert("Choose a duration between 1 and 600 minutes.");return;}
+      if(custom>0)selectedMinutes=custom;
+      appData.interruptions++;appData.history.push({date:new Date().toISOString(),reflection:answerInput.value.trim(),reason:document.querySelector('input[name="reason"]:checked')?.value||"",activity:selectedActivity.name,minutes:selectedMinutes});
+      saveData();updateStats();renderHistory();closeOverlay();startFocus(selectedActivity,selectedMinutes);
+    }
+  });
+  $("backStepBtn").addEventListener("click",()=>{if(currentStep>1){currentStep--;renderStep();}});
+  function closeOverlay(){overlay.classList.remove("active");document.body.style.overflow="";isBlocked=false;pixelsSincePause=0;scrollSessionActive=false;clearTimeout(sessionTimer);updateStats();}
+  function startFocus(activity,minutes){
+    window.removeEventListener("scroll",handleScroll);mainScreen.style.display="none";focusScreen.style.display="flex";
+    $("focusTitle").textContent=activity.name;
+    $("focusDescription").textContent=activity.detail;
+    focusRemaining=minutes*60;updateTimer();
+    clearInterval(focusInterval);focusInterval=setInterval(()=>{
+      if(focusRemaining>0){focusRemaining--;updateTimer();}
+      else{clearInterval(focusInterval);$("focusStatus").textContent="Well done. You gave time to something that matters to you."; $("timerDisplay").textContent="Finished";}
+    },1000);
+  }
+  function updateTimer(){const m=Math.floor(focusRemaining/60),s=focusRemaining%60;$("timerDisplay").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
+  function returnToFeed(){
+    clearInterval(focusInterval);focusScreen.style.display="none";mainScreen.style.display="block";
+    lastScrollY=window.scrollY;window.addEventListener("scroll",handleScroll,{passive:true});
+    $("focusStatus").textContent="One step at a time. You can end this session whenever you like.";
+  }
+  $("finishFocusBtn").addEventListener("click",returnToFeed);
+  $("backToFeedBtn").addEventListener("click",returnToFeed);
+  $("settingsBtn").addEventListener("click",()=>{
+    if(isBlocked)return;
+    if(!confirm("Would you like to edit your books and goals?"))return;
+    window.removeEventListener("scroll",handleScroll);clearTimeout(sessionTimer);
+    $("booksInput").value=appData.books.join("\n");$("tasksInput").value=appData.tasks.join("\n");
+    mainScreen.style.display="none";setupScreen.style.display="flex";
+    $("startBtn").textContent="Save and continue →";$("setupError").hidden=true;
+  });
+  overlay.addEventListener("wheel",e=>e.preventDefault(),{passive:false});
+  overlay.addEventListener("touchmove",e=>{if(e.target===overlay)e.preventDefault();},{passive:false});
+  document.addEventListener("keydown",e=>{
+    if(!isBlocked)return;
+    if(["ArrowDown","ArrowUp","PageDown","PageUp","Home","End"].includes(e.key)||(e.key===" "&&e.target.tagName!=="TEXTAREA"))e.preventDefault();
+    if(e.key==="Escape")e.preventDefault();
+  });
+  init();
+})();
+</script>
+</body>
+</html>
